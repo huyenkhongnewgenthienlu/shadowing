@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sutta & English Shadowing Player (Local / YouTube / Drive)</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --border: #2c2c2c;
+      --text: #f5f5f5;
+      --muted: #8a8a8a;
+      --accent: #ffffff;
+      --shadow-phase: #d4d4d4;
+      --warn: #e6b8a2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px;
+      user-select: none;
+    }
+
+    button, select, label { touch-action: manipulation; }
+
+    /* Thanh trên cùng */
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .row-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .file-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .file-btn, .load-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .file-btn:active, .load-btn:active {
+      background: #242424;
+      border-color: #666;
+    }
+
+    .file-btn input[type="file"] {
+      display: none;
+    }
+
+    .url-bar {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+    }
+
+    .url-input:focus {
+      border-color: #777;
+    }
+
+    .notice {
+      display: none;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--warn);
+    }
+
+    .notice.visible {
+      display: block;
+    }
+
+    .settings-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    /* Khu vực trung tâm */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 18px 0;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .media-wrap {
+      width: 100%;
+      max-height: 36vh;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .media-wrap.visible {
+      display: flex;
+    }
+
+    video, #ytContainer, #ytContainer iframe {
+      width: 100%;
+      height: 100%;
+      max-height: 36vh;
+      border: 0;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .badge.playing {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .badge.shadowing {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--text);
+    }
+
+    .subtitle-box {
+      width: 100%;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .subtitle-text {
+      font-size: clamp(22px, 3.8vw, 36px);
+      line-height: 1.45;
+      font-weight: 500;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .subtitle-meta {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Thanh đếm ngược */
+    .countdown-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .countdown-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.05s linear;
+    }
+
+    .progress-fill.shadowing {
+      background: var(--shadow-phase);
+      opacity: 0.85;
+    }
+
+    /* Điều khiển chính */
+    .controls {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .ctrl-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+      background: #242424;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .ctrl-btn.primary:active {
+      background: #d9d9d9;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="row-flex">
+      <div class="file-controls">
+        <label class="file-btn">
+          <span id="mediaLabel">Chọn file máy</span>
+          <input type="file" id="mediaInput" accept="video/*,audio/*" />
+        </label>
+        <label class="file-btn">
+          <span id="srtLabel">Chọn file .SRT / .VTT</span>
+          <input type="file" id="srtInput" accept=".srt,.vtt,text/plain,text/vtt" />
+        </label>
+      </div>
+
+      <div class="settings-group">
+        <label for="rateSelect">Tốc độ:</label>
+        <select id="rateSelect">
+          <option value="0.75">0.75x</option>
+          <option value="0.85">0.85x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.15">1.15x</option>
+          <option value="1.25">1.25x</option>
+        </select>
+
+        <label for="pauseMultiplier">Nghỉ:</label>
+        <select id="pauseMultiplier">
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="url-bar">
+      <input type="url" id="urlInput" class="url-input" placeholder="Hoặc dán link YouTube / Google Drive (công khai) vào đây..." />
+      <button class="load-btn" id="loadUrlBtn">Tải link</button>
+    </div>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  </header>
+
+  <main class="stage">
+    <div class="media-wrap" id="mediaWrap">
+      <video id="htmlPlayer" playsinline webkit-playsinline preload="auto" style="display:none;"></video>
+      <div id="ytContainer" style="display:none;"></div>
+    </div>
+
+    <div class="status-row">
+      <span id="counter">Câu 0 / 0</span>
+      <span class="badge" id="phaseBadge">Sẵn sàng</span>
+      <span id="loopCount">Lặp: 0</span>
+    </div>
+
+    <div class="subtitle-box">
+      <div class="subtitle-text" id="subtitleText">Chọn nguồn Audio/Video (từ máy, YouTube hoặc Drive) và file .srt để bắt đầu.</div>
+      <div class="subtitle-meta" id="subtitleMeta">00:00.0 → 00:00.0 (0.0s)</div>
+    </div>
+
+    <div class="countdown-wrap">
+      <div class="countdown-header">
+        <span id="progressLabel">Chưa chạy</span>
+        <span id="timeRemaining">0.0s</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="controls">
+      <button class="ctrl-btn" id="prevBtn" disabled>← Câu trước</button>
+      <button class="ctrl-btn primary" id="playPauseBtn" disabled>Bắt đầu</button>
+      <button class="ctrl-btn" id="nextBtn" disabled>Câu sau →</button>
+    </div>
+    <div class="hint">Phím tắt: Space = Tạm dừng/Tiếp tục · ← / → = Chuyển câu</div>
+  </footer>
+
+  <!-- YouTube IFrame API chỉ được nạp khi cần (xem loadYouTubeApi) để không chặn trang khi mạng chậm/offline. -->
+
+  <script>
+    'use strict';
+
+    // ===== DOM =====
+    const mediaInput = document.getElementById('mediaInput');
+    const srtInput = document.getElementById('srtInput');
+    const mediaLabel = document.getElementById('mediaLabel');
+    const srtLabel = document.getElementById('srtLabel');
+    const urlInput = document.getElementById('urlInput');
+    const loadUrlBtn = document.getElementById('loadUrlBtn');
+    const noticeEl = document.getElementById('notice');
+    const rateSelect = document.getElementById('rateSelect');
+    const pauseMultiplierSelect = document.getElementById('pauseMultiplier');
+
+    const mediaWrap = document.getElementById('mediaWrap');
+    const htmlPlayer = document.getElementById('htmlPlayer');
+    const ytContainer = document.getElementById('ytContainer');
+
+    const counterEl = document.getElementById('counter');
+    const phaseBadge = document.getElementById('phaseBadge');
+    const loopCountEl = document.getElementById('loopCount');
+    const subtitleText = document.getElementById('subtitleText');
+    const subtitleMeta = document.getElementById('subtitleMeta');
+    const progressLabel = document.getElementById('progressLabel');
+    const timeRemaining = document.getElementById('timeRemaining');
+    const progressFill = document.getElementById('progressFill');
+
+    const prevBtn = document.getElementById('prevBtn');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    // ===== Trạng thái =====
+    let cues = [];
+    let currentIndex = 0;
+    let isRunning = false;
+    let isManuallyPaused = false;
+    let phase = 'idle';        // 'idle' | 'playing' | 'shadowing'
+    let pausedPhase = null;    // pha đang chạy lúc bấm Tạm dừng (để tiếp tục đúng pha)
+    let loopCount = 0;
+    let mediaReady = false;
+    let mediaMode = 'none';    // 'html' | 'youtube'
+    let mediaSource = 'none';  // 'file' | 'drive' | 'youtube'
+    let mediaUrl = null;
+
+    let ytPlayer = null;
+    let ytApiReady = false;
+    let ytApiLoading = false;
+    let pendingYtId = null;
+
+    let rafId = null;
+    let timerId = null;
+    let playStartPerf = 0;
+    let seekSettled = false;
+    let pauseStartPerf = 0;
+    let pauseDurationMs = 0;
+    let pausedRemainingMs = 0;
+    let wakeLock = null;
+
+    // ===== Thông báo =====
+    function showNotice(msg) {
+      noticeEl.textContent = msg;
+      noticeEl.classList.add('visible');
+    }
+
+    function clearNotice() {
+      noticeEl.textContent = '';
+      noticeEl.classList.remove('visible');
+    }
+
+    // ===== YouTube =====
+    window.onYouTubeIframeAPIReady = () => {
+      ytApiReady = true;
+      ytApiLoading = false;
+      if (pendingYtId) {
+        const id = pendingYtId;
+        pendingYtId = null;
+        initYouTubePlayer(id);
+      }
+    };
+
+    function loadYouTubeApi() {
+      if (ytApiReady || ytApiLoading) return;
+      ytApiLoading = true;
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => {
+        ytApiLoading = false;
+        pendingYtId = null;
+        mediaLabel.textContent = 'Chọn file máy';
+        showNotice('Không tải được YouTube (kiểm tra kết nối mạng).');
+      };
+      document.head.appendChild(s);
+    }
+
+    function extractYouTubeId(url) {
+      const m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
+    function extractDriveId(url) {
+      const m = url.match(/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/);
+      return m ? m[1] : null;
+    }
+
+    function ytErrorText(code) {
+      if (code === 101 || code === 150) return `Chủ video không cho phát nhúng (lỗi ${code}). Hãy chọn video khác, hoặc tải file về máy.`;
+      if (code === 100) return 'Video không tồn tại hoặc đang để riêng tư (lỗi 100).';
+      if (code === 153) return 'YouTube từ chối vì trang không gửi Referer (lỗi 153). Lỗi này xảy ra khi mở file .html trực tiếp (file://). Hãy mở trang qua một địa chỉ http(s).';
+      if (code === 2) return 'Link YouTube không hợp lệ (lỗi 2).';
+      return `YouTube báo lỗi ${code}.`;
+    }
+
+    function initYouTubePlayer(videoId) {
+      mediaMode = 'youtube';
+      mediaSource = 'youtube';
+      mediaReady = false;
+      htmlPlayer.pause();
+      htmlPlayer.style.display = 'none';
+      ytContainer.style.display = 'block';
+      mediaWrap.classList.add('visible');
+      updateControlsState();
+
+      if (ytPlayer && typeof ytPlayer.cueVideoById === 'function') {
+        // cueVideoById nạp video nhưng không tự phát (loadVideoById sẽ tự phát).
+        ytPlayer.cueVideoById(videoId);
+        mediaReady = true;
+        mediaLabel.textContent = '✓ YouTube đã nạp';
+        updateControlsState();
+        return;
+      }
+
+      if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+        try { ytPlayer.destroy(); } catch (_) {}
+      }
+      ytContainer.innerHTML = '<div id="ytInner"></div>';
+      const playerVars = { playsinline: 1, rel: 0, controls: 1 };
+      if (/^https?:$/.test(location.protocol)) playerVars.origin = location.origin;
+
+      ytPlayer = new YT.Player('ytInner', {
+        videoId,
+        playerVars,
+        events: {
+          onReady: () => {
+            mediaReady = true;
+            mediaLabel.textContent = '✓ YouTube đã nạp';
+            updateControlsState();
+          },
+          onStateChange: (e) => {
+            if (e.data === 2) onExternalPause(); // 2 = PAUSED
+          },
+          onError: (e) => {
+            resetSession();
+            mediaReady = false;
+            mediaLabel.textContent = 'Chọn file máy';
+            updateControlsState();
+            showNotice(ytErrorText(e.data));
+          }
+        }
+      });
+    }
+
+    // ===== Adapter thống nhất cho HTML5 Video/Audio & YouTube =====
+    function selectedRate() {
+      return parseFloat(rateSelect.value) || 1;
+    }
+
+    function adapterPlay() {
+      const rate = selectedRate();
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.playVideo) {
+        ytPlayer.setPlaybackRate(rate);
+        ytPlayer.playVideo();
+      } else if (mediaMode === 'html') {
+        htmlPlayer.playbackRate = rate;
+        const p = htmlPlayer.play();
+        if (p && p.catch) {
+          p.catch((err) => {
+            if (err && err.name === 'NotAllowedError') {
+              showNotice('Trình duyệt chặn tự phát. Bấm Tạm dừng rồi Tiếp tục để phát lại.');
+            }
+          });
+        }
+      }
+    }
+
+    function adapterPause() {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.pauseVideo) {
+        ytPlayer.pauseVideo();
+      } else if (mediaMode === 'html') {
+        htmlPlayer.pause();
+      }
+    }
+
+    function adapterSeek(sec) {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.seekTo) {
+        ytPlayer.seekTo(sec, true);
+      } else if (mediaMode === 'html') {
+        htmlPlayer.currentTime = sec;
+      }
+    }
+
+    function adapterGetTime() {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.getCurrentTime) {
+        return ytPlayer.getCurrentTime() || 0;
+      }
+      return htmlPlayer.currentTime || 0;
+    }
+
+    function adapterSetRate(rate) {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.setPlaybackRate) {
+        ytPlayer.setPlaybackRate(rate);
+      } else if (mediaMode === 'html') {
+        htmlPlayer.playbackRate = rate;
+      }
+    }
+
+    // Tốc độ thực sự đang phát (YouTube có thể làm tròn 0.85 → 1, 1.15 → 1).
+    function adapterGetRate() {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.getPlaybackRate) {
+        return ytPlayer.getPlaybackRate() || selectedRate();
+      }
+      if (mediaMode === 'html') return htmlPlayer.playbackRate || selectedRate();
+      return selectedRate();
+    }
+
+    function adapterEnded() {
+      if (mediaMode === 'youtube' && ytPlayer && ytPlayer.getPlayerState) {
+        return ytPlayer.getPlayerState() === 0; // 0 = ENDED
+      }
+      if (mediaMode === 'html') return htmlPlayer.ended;
+      return false;
+    }
+
+    // ===== Parse SRT / VTT =====
+    function parseTimeToSeconds(t) {
+      // Chấp nhận 00:01:02,500 (SRT) và 01:02.500 (VTT không có giờ)
+      const m = String(t).match(/(?:(\d+):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})/);
+      if (!m) return NaN;
+      return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4].padEnd(3, '0')) / 1000;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
+    }
+
+    function decodeEntities(s) {
+      return s
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+    }
+
+    function parseSRT(text) {
+      const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+      const blocks = clean.split(/\n\s*\n/);
+      const result = [];
+
+      for (const block of blocks) {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) continue;
+
+        const timeLineIdx = lines.findIndex(l => l.includes('-->'));
+        if (timeLineIdx === -1) continue;
+
+        const [startStr, endStr] = lines[timeLineIdx].split('-->');
+        const start = parseTimeToSeconds(startStr);
+        const end = parseTimeToSeconds(endStr);
+        const content = decodeEntities(
+          lines.slice(timeLineIdx + 1).join('\n')
+            .replace(/<[^>]+>/g, '')
+            .replace(/\{\\[^}]*\}/g, '')
+        ).trim();
+
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start && content) {
+          result.push({ start, end, text: content });
+        }
+      }
+      result.sort((a, b) => a.start - b.start);
+      return result;
+    }
+
+    // ===== Giao diện =====
+    function updateControlsState() {
+      const ready = mediaReady && cues.length > 0;
+      playPauseBtn.disabled = !ready;
+      prevBtn.disabled = !ready || currentIndex <= 0;
+      nextBtn.disabled = !ready || currentIndex >= cues.length - 1;
+    }
+
+    function renderCue() {
+      if (!cues.length) return;
+      const cue = cues[currentIndex];
+      const dur = cue.end - cue.start;
+      counterEl.textContent = `Câu ${currentIndex + 1} / ${cues.length}`;
+      subtitleText.textContent = cue.text;
+      subtitleMeta.textContent = `${formatTime(cue.start)} → ${formatTime(cue.end)} (${dur.toFixed(1)}s)`;
+      loopCountEl.textContent = `Lặp: ${loopCount}`;
+      updateControlsState();
+    }
+
+    function setPhaseUI(newPhase) {
+      phase = newPhase;
+      phaseBadge.className = 'badge';
+      progressFill.className = 'progress-fill';
+
+      if (phase === 'playing') {
+        phaseBadge.textContent = 'Đang nghe';
+        phaseBadge.classList.add('playing');
+        progressLabel.textContent = 'Phát audio/video...';
+      } else if (phase === 'shadowing') {
+        phaseBadge.textContent = 'Shadowing';
+        phaseBadge.classList.add('shadowing');
+        progressFill.classList.add('shadowing');
+        progressLabel.textContent = 'Lượt của bạn (Nói đuổi)';
+      } else {
+        phaseBadge.textContent = isManuallyPaused ? 'Tạm dừng' : 'Sẵn sàng';
+        progressLabel.textContent = isManuallyPaused ? 'Đã tạm dừng' : 'Chưa chạy';
+      }
+    }
+
+    // ===== Giữ màn hình sáng khi đang luyện (nếu trình duyệt hỗ trợ) =====
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) { /* không hỗ trợ hoặc bị từ chối: bỏ qua */ }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    // ===== Vòng lặp thời gian =====
+    // Khi tab hiển thị: requestAnimationFrame (mượt). Khi tab bị ẩn: rAF dừng hẳn,
+    // nên chuyển sang setTimeout để audio không chạy lố sang câu sau.
+    function stopLoopFrame() {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      if (timerId !== null) { clearTimeout(timerId); timerId = null; }
+    }
+
+    function scheduleTick() {
+      if (document.hidden) timerId = setTimeout(tick, 100);
+      else rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      stopLoopFrame();
+      tick();
+    }
+
+    function resetSession() {
+      stopLoopFrame();
+      adapterPause();
+      isRunning = false;
+      isManuallyPaused = false;
+      pausedPhase = null;
+      pausedRemainingMs = 0;
+      loopCount = 0;
+      playPauseBtn.textContent = 'Bắt đầu';
+      setPhaseUI('idle');
+      progressFill.style.width = '0%';
+      timeRemaining.textContent = '0.0s';
+      releaseWakeLock();
+      if (cues.length) renderCue();
+      updateControlsState();
+    }
+
+    function playCurrentCue(isRepeat = false) {
+      if (!cues.length || !mediaReady) return;
+      stopLoopFrame();
+
+      const cue = cues[currentIndex];
+      loopCount = isRepeat ? loopCount + 1 : 1;
+
+      isRunning = true;
+      isManuallyPaused = false;
+      pausedPhase = null;
+      pausedRemainingMs = 0;
+      playPauseBtn.textContent = 'Tạm dừng';
+      renderCue();
+      setPhaseUI('playing');
+      progressFill.style.width = '0%';
+
+      seekSettled = false;
+      playStartPerf = performance.now();
+      adapterSeek(cue.start);
+      adapterPlay();
+      requestWakeLock();
+      tick();
+    }
+
+    function startShadowingPause() {
+      stopLoopFrame();
+      adapterPause();
+
+      const cue = cues[currentIndex];
+      const listenSec = (cue.end - cue.start) / adapterGetRate();
+      const mult = parseFloat(pauseMultiplierSelect.value) || 1;
+
+      pauseDurationMs = Math.max(500, listenSec * mult * 1000);
+      pauseStartPerf = performance.now();
+      pausedRemainingMs = 0;
+
+      setPhaseUI('shadowing');
+      tick();
+    }
+
+    function tick() {
+      rafId = null;
+      timerId = null;
+      if (!isRunning || isManuallyPaused) return;
+      const cue = cues[currentIndex];
+      if (!cue) return;
+      const now = performance.now();
+
+      if (phase === 'playing') {
+        const cur = adapterGetTime();
+
+        // Sau khi tua, YouTube có thể còn trả về vị trí cũ trong chốc lát.
+        // Chỉ xét "hết câu" khi vị trí đã nằm trong câu hiện tại.
+        if (!seekSettled) {
+          const inside = cur >= cue.start - 0.3 && cur < cue.end;
+          if (inside || now - playStartPerf > 2500) seekSettled = true;
+        }
+
+        if (seekSettled) {
+          const dur = Math.max(0.01, cue.end - cue.start);
+          const elapsed = Math.min(dur, Math.max(0, cur - cue.start));
+          progressFill.style.width = `${(elapsed / dur) * 100}%`;
+          timeRemaining.textContent = `${Math.max(0, cue.end - cur).toFixed(1)}s`;
+
+          const lead = mediaMode === 'youtube' ? 0.08 : 0.03;
+          const mediaEnded = now - playStartPerf > 400 && adapterEnded();
+          if (cur >= cue.end - lead || mediaEnded) {
+            startShadowingPause();
+            return;
+          }
+        }
+      } else if (phase === 'shadowing') {
+        const remainMs = Math.max(0, pauseDurationMs - (now - pauseStartPerf));
+        progressFill.style.width = `${(remainMs / pauseDurationMs) * 100}%`;
+        timeRemaining.textContent = `${(remainMs / 1000).toFixed(1)}s`;
+
+        if (remainMs <= 0) {
+          playCurrentCue(true);
+          return;
+        }
+      }
+
+      scheduleTick();
+    }
+
+    function togglePlayPause() {
+      if (!cues.length || !mediaReady) return;
+
+      if (!isRunning) {
+        playCurrentCue(false);
+        return;
+      }
+
+      if (!isManuallyPaused) {
+        // Tạm dừng: ghi nhớ đang ở pha nào
+        pausedPhase = phase;
+        isManuallyPaused = true;
+        stopLoopFrame();
+        if (phase === 'playing') {
+          adapterPause();
+        } else if (phase === 'shadowing') {
+          pausedRemainingMs = Math.max(0, pauseDurationMs - (performance.now() - pauseStartPerf));
+        }
+        playPauseBtn.textContent = 'Tiếp tục';
+        setPhaseUI('idle');
+        releaseWakeLock();
+      } else {
+        // Tiếp tục: quay lại đúng pha đã dừng
+        isManuallyPaused = false;
+        playPauseBtn.textContent = 'Tạm dừng';
+        requestWakeLock();
+        const resumePhase = pausedPhase;
+        pausedPhase = null;
+
+        if (resumePhase === 'shadowing') {
+          // Giữ tổng thời lượng để thanh tiến trình không nhảy
+          pauseStartPerf = performance.now() - (pauseDurationMs - pausedRemainingMs);
+          pausedRemainingMs = 0;
+          setPhaseUI('shadowing');
+          startLoop();
+        } else {
+          if (!seekSettled) playStartPerf = performance.now();
+          setPhaseUI('playing');
+          adapterPlay();
+          startLoop();
+        }
+      }
+    }
+
+    // Media bị dừng từ bên ngoài (iPhone khoá màn hình, bấm pause trên khung YouTube...)
+    // → chuyển sang trạng thái Tạm dừng thay vì kẹt ở "Đang nghe".
+    function onExternalPause() {
+      if (!isRunning || isManuallyPaused || phase !== 'playing') return;
+      if (mediaMode === 'html' && htmlPlayer.ended) return; // hết file: để tick xử lý
+      if (mediaMode === 'youtube' && performance.now() - playStartPerf < 1000) return; // sự kiện trễ khi vừa tua
+      togglePlayPause();
+    }
+
+    function goToCue(index) {
+      if (!cues.length || index < 0 || index >= cues.length) return;
+      currentIndex = index;
+      playCurrentCue(false);
+    }
+
+    // ===== Nguồn media =====
+    function stopYouTubeIfAny() {
+      if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+        try { ytPlayer.stopVideo(); } catch (_) {}
+      }
+      ytContainer.style.display = 'none';
+    }
+
+    // File từ máy
+    mediaInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      resetSession();
+      clearNotice();
+      pendingYtId = null;
+      stopYouTubeIfAny();
+
+      const oldUrl = mediaUrl;
+      mediaUrl = URL.createObjectURL(file);
+      mediaMode = 'html';
+      mediaSource = 'file';
+      htmlPlayer.src = mediaUrl;
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      htmlPlayer.style.display = 'block';
+      mediaReady = true;
+      mediaLabel.textContent = `✓ ${file.name.slice(0, 18)}`;
+
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv)$/i.test(file.name);
+      mediaWrap.classList.toggle('visible', isVideo);
+
+      e.target.value = ''; // cho phép chọn lại cùng một file
+      updateControlsState();
+    });
+
+    // Link YouTube hoặc Google Drive
+    function loadFromUrl() {
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) return;
+      clearNotice();
+
+      const ytId = extractYouTubeId(rawUrl);
+      const driveId = ytId ? null : extractDriveId(rawUrl);
+      if (!ytId && !driveId) {
+        showNotice('Link chưa đúng định dạng YouTube hoặc Google Drive.');
+        return;
+      }
+
+      resetSession();
+
+      if (ytId) {
+        if (location.protocol === 'file:') {
+          showNotice('Lưu ý: khi mở file .html trực tiếp (file://), YouTube thường báo lỗi 153 vì trang không gửi Referer. Nếu gặp lỗi, hãy mở trang qua một địa chỉ http(s), hoặc tải audio về máy.');
+        }
+        if (ytApiReady) {
+          initYouTubePlayer(ytId);
+        } else {
+          pendingYtId = ytId;
+          mediaReady = false;
+          mediaLabel.textContent = 'Đang nạp YouTube…';
+          updateControlsState();
+          loadYouTubeApi();
+        }
+        return;
+      }
+
+      // Google Drive: file phải chia sẻ "Bất kỳ ai có đường liên kết".
+      // confirm=t bỏ qua trang cảnh báo quét virus của Drive với file lớn.
+      pendingYtId = null;
+      stopYouTubeIfAny();
+      const oldUrl = mediaUrl;
+      mediaUrl = null;
+      mediaMode = 'html';
+      mediaSource = 'drive';
+      htmlPlayer.src = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveId)}&export=download&confirm=t`;
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      htmlPlayer.style.display = 'block';
+      mediaWrap.classList.add('visible');
+      mediaReady = true;
+      mediaLabel.textContent = '✓ Drive đã nạp';
+      updateControlsState();
+    }
+
+    loadUrlBtn.addEventListener('click', loadFromUrl);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loadFromUrl();
+      }
+    });
+
+    htmlPlayer.addEventListener('loadedmetadata', () => {
+      // File Drive chỉ có tiếng: ẩn khung video đen
+      if (mediaMode === 'html' && mediaSource === 'drive') {
+        mediaWrap.classList.toggle('visible', htmlPlayer.videoWidth > 0);
+      }
+    });
+
+    htmlPlayer.addEventListener('pause', onExternalPause);
+
+    htmlPlayer.addEventListener('error', () => {
+      if (mediaMode !== 'html' || !htmlPlayer.error) return;
+      const wasDrive = mediaSource === 'drive';
+      resetSession();
+      mediaReady = false;
+      mediaLabel.textContent = 'Chọn file máy';
+      updateControlsState();
+      showNotice(wasDrive
+        ? 'Không phát được file Drive. Kiểm tra: (1) file đã chia sẻ “Bất kỳ ai có đường liên kết”; (2) định dạng trình duyệt phát được (mp3, m4a, mp4); (3) Drive có thể giới hạn lượt tải. Cách chắc chắn nhất: tải file về máy rồi bấm “Chọn file máy”.'
+        : 'Trình duyệt không phát được file này. Hãy thử định dạng mp3, m4a hoặc mp4.');
+    });
+
+    // File phụ đề
+    srtInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        cues = parseSRT(String(ev.target.result || ''));
+        currentIndex = 0;
+        resetSession();
+
+        if (cues.length > 0) {
+          srtLabel.textContent = `✓ ${cues.length} câu`;
+          renderCue();
+        } else {
+          srtLabel.textContent = 'File phụ đề lỗi';
+          counterEl.textContent = 'Câu 0 / 0';
+          subtitleText.textContent = 'Không tìm thấy câu phụ đề hợp lệ trong file.';
+          subtitleMeta.textContent = '00:00.0 → 00:00.0 (0.0s)';
+        }
+        updateControlsState();
+      };
+      reader.readAsText(file, 'UTF-8');
+      e.target.value = '';
+    });
+
+    rateSelect.addEventListener('change', () => {
+      adapterSetRate(selectedRate());
+    });
+
+    // blur() sau khi bấm để phím Space không kích hoạt nút thêm lần nữa
+    playPauseBtn.addEventListener('click', (e) => { e.currentTarget.blur(); togglePlayPause(); });
+    prevBtn.addEventListener('click', (e) => { e.currentTarget.blur(); goToCue(currentIndex - 1); });
+    nextBtn.addEventListener('click', (e) => { e.currentTarget.blur(); goToCue(currentIndex + 1); });
+
+    window.addEventListener('keydown', (e) => {
+      if (!mediaReady || !cues.length) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) togglePlayPause();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        goToCue(currentIndex + 1);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        goToCue(currentIndex - 1);
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      const looping = rafId !== null || timerId !== null;
+      if (isRunning && !isManuallyPaused && looping) {
+        stopLoopFrame();
+        scheduleTick();
+      }
+      if (document.visibilityState === 'visible' && isRunning && !isManuallyPaused) {
+        requestWakeLock();
+      }
+    });
+  </script>
+</body>
+</html>
